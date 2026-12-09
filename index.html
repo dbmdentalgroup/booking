@@ -31,28 +31,37 @@
 <script>
 /* Paste the booking web app address (Deploy > Manage deployments > Web app URL, ending in /exec) between the quotes. */
 var DBM_API = 'https://script.google.com/macros/s/AKfycbxRR7Bz_cnc1yfwbMQ0vsSZc7I1cWnNIpln5r8DcsNDZTtI2Oq45ajnDR_l8IC773H5/exec';
-/* Keeps the app icon, name and link preview after the booking page loads (the page is replaced below). */
+/* Version 2.9. Keeps the app icon, name and link preview after the booking page loads (the page is replaced below). */
 var APP_HEAD = '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon.png">' +
   '<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000">' +
   '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">' +
-  '<meta name="apple-mobile-web-app-title" content="DBM Booking"><meta name="apple-mobile-web-app-status-bar-style" content="black">';
+  '<meta name="apple-mobile-web-app-title" content="DBM Booking"><meta name="apple-mobile-web-app-status-bar-style" content="black">' +
+  '<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
 (function () {
   window.DBM_API = DBM_API;
-  var page = /[?&]page=staff(&|$)/.test(location.search) ? 'staff' : 'book', key = 'dbmbook_page_' + page, shown = '', t0 = Date.now(), typed = false;
-  function show(html, saved) {
-    shown = saved ? 'saved' : 'fresh'; html = html.replace(/<head>/i, '<head>' + APP_HEAD);
+  try { sessionStorage.setItem('dbm_t0', String(Date.now())); } catch (e) { }
+  var page = /[?&]page=staff(&|$)/.test(location.search) ? 'staff' : 'book', key = 'dbmbook2_' + page, shown = '', typed = false, t0 = Date.now();
+  var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var put = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } };
+  function show(html, first, saved) {
+    shown = saved ? 'saved' : 'fresh';
+    var pre = '<script>window.DBM_API=' + JSON.stringify(DBM_API) + ';window.DBM_FIRST=' + (first ? first.replace(/</g, '\\u003c') : 'null') + ';<\/script>';
+    html = html.replace(/<head>/i, '<head>' + APP_HEAD + pre);
     document.open(); document.write(html); document.close();
-    if (saved) document.addEventListener('input', function () { typed = true; }, true);
+    if (saved) { var used = function () { typed = true; }; document.addEventListener('input', used, true); document.addEventListener('pointerdown', used, true); }
   }
-  /* the fresh page from the booking system comes first; a saved copy is used only if it is slow (over 4 seconds) */
-  var saved = null; try { saved = localStorage.getItem(key); } catch (e) { }
-  if (saved) setTimeout(function () { if (!shown) show(saved, true); }, 4000);
-  fetch(DBM_API + '?api=page&page=' + page).then(function (r) { return r.text(); }).then(function (html) {
+  /* the page saved from the last visit shows at once (with the opening data if it is from today); the new one follows */
+  var saved = get(key), sfirst = get(key + '_first'), sday = get(key + '_day');
+  var today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);   // Manila date
+  if (saved) show(saved, sfirst && sday === today && page === 'book' ? sfirst : null, true);
+  fetch(DBM_API + '?api=page&v=2&page=' + page).then(function (r) { return r.text(); }).then(function (txt) {
+    var i = txt.indexOf('\u0001'), first = i > 0 ? txt.slice(0, i) : null, html = i > 0 ? txt.slice(i + 1) : txt;
     if (!/<html/i.test(html)) throw new Error('bad page');
-    try { localStorage.setItem(key, html); } catch (e) { }
-    /* an old saved copy is swapped for the new page if the visitor has not started typing */
-    if (!shown || (shown === 'saved' && html !== saved && !typed && Date.now() - t0 < 60000)) show(html);
+    put(key, html); if (first) { put(key + '_first', first); put(key + '_day', today); }
+    if (!shown) { show(html, first, false); return; }
+    if (html !== saved && !typed && Date.now() - t0 < 60000) { show(html, first, false); return; }   // a new version: swap it in
+    try { if (first && window.DBM_FRESH) window.DBM_FRESH(JSON.parse(first)); } catch (e) { }
   }).catch(function () {
     if (!shown) document.getElementById('l').innerHTML = '<div style="letter-spacing:5px;font-weight:700">DBM DENTAL</div><div style="color:#aaa;max-width:340px">Booking could not load. Please check your internet and try again, or call the branch.</div><button onclick="location.reload()" style="height:44px;padding:0 18px;border-radius:10px;border:0;font-weight:600">Try again</button>';
   });
