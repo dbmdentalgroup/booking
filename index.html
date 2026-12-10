@@ -31,7 +31,7 @@
 <script>
 /* Paste the booking web app address (Deploy > Manage deployments > Web app URL, ending in /exec) between the quotes. */
 var DBM_API = 'https://script.google.com/macros/s/AKfycbxRR7Bz_cnc1yfwbMQ0vsSZc7I1cWnNIpln5r8DcsNDZTtI2Oq45ajnDR_l8IC773H5/exec';
-/* Version 2.9. Keeps the app icon, name and link preview after the booking page loads (the page is replaced below). */
+/* Version 2.9.1. Keeps the app icon, name and link preview after the booking page loads (the page is replaced below). */
 var APP_HEAD = '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon.png">' +
   '<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000">' +
   '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">' +
@@ -46,6 +46,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   var put = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } };
   function show(html, first, saved) {
     shown = saved ? 'saved' : 'fresh';
+    /* 2.9.1: the saved page is written while this page is still loading, so the browser adds it below instead of
+       replacing this page. Take the loading screen away first, so it never stays on top of the booking steps. */
+    var l = document.getElementById('l'); if (l && l.parentNode) l.parentNode.removeChild(l);
     var pre = '<script>window.DBM_API=' + JSON.stringify(DBM_API) + ';window.DBM_FIRST=' + (first ? first.replace(/</g, '\\u003c') : 'null') + ';<\/script>';
     html = html.replace(/<head>/i, '<head>' + APP_HEAD + pre);
     document.open(); document.write(html); document.close();
