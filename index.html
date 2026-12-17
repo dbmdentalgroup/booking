@@ -49,7 +49,10 @@ select.in{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.or
 .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line2);flex:none}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.red{background:#fff;color:var(--alert);border-color:var(--alert)}
 .agree{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line2);border-radius:14px;padding:14px;cursor:pointer;margin-top:12px}
-.agree input{display:none}.agree .bx{width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);flex:none;display:flex;align-items:center;justify-content:center;font-weight:700}
+.agree input{display:none}
+.ms{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;height:auto;min-height:48px;padding:10px 13px;color:var(--ink)}.ms span{flex:1;min-width:0;line-height:1.35}.ms span.ph{color:var(--muted)}.ms i{flex:none;width:12px;height:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat;transition:transform .15s}.ms.open i{transform:rotate(180deg)}
+.msl{border:1px solid var(--line2);border-radius:12px;margin-top:6px;overflow:hidden}.msl [data-tr]{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;color:inherit;border:0;border-top:1px solid var(--line);padding:12px 13px;font:inherit;cursor:pointer}.msl [data-tr]:first-child{border-top:0}.msl .bx{width:22px;height:22px;border-radius:6px;border:2px solid var(--line2);flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}.msl [data-tr].on{font-weight:600}.msl [data-tr].on .bx{border-color:currentColor}
+.msd{display:flex;justify-content:flex-end;padding:8px;border-top:1px solid var(--line)}.msd .btn{flex:none;height:40px;font-size:14px}.agree .bx{width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);flex:none;display:flex;align-items:center;justify-content:center;font-weight:700}
 .agree.on{border-color:var(--ok);background:#eef7f1}.agree.on .bx{background:var(--ok);border-color:var(--ok);color:#fff}
 .agree span{font-size:13.5px;line-height:1.5}.agree a{color:var(--ink)}
 .sum{border-top:1px solid var(--line);margin-top:4px}.sum div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.sum div span{color:var(--muted)}.sum div b{text-align:right}
@@ -95,7 +98,7 @@ function api(action, data){
 }
 function showErr(m){ const e = $('#err'); e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; if (m) window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
-const B = { step: 'start', info: null, branch: '', kind: '', p: { Sex: '', Suffix: '' }, treatment: '', dentist: '', date: '', time: '', slots: null, agree: false };
+const B = { step: 'start', info: null, branch: '', kind: '', p: { Sex: '', Suffix: '' }, treatments: [], dentist: '', date: '', time: '', slots: null, agree: false };
 const params = new URLSearchParams(location.search);
 
 /* ---------------- steps ---------------- */
@@ -114,7 +117,7 @@ function drawStart(){
     '<h2>Choose the branch</h2><div style="margin-top:10px">' + I.branches.map(b => '<button class="opt' + (B.branch === b.name ? ' on' : '') + (b.on ? '' : ' off') + '" data-br="' + esc(b.name) + '"' + (b.on ? '' : ' disabled') + '><i class="dot"></i><div><b>' + esc(b.name) + '</b><span>' + esc(b.address) + '</span><span>' + (b.on ? esc(DAYNAMES(b.days)) + ' · ' + t12(b.open) + ' to ' + t12(b.close) : 'Online booking is closed. Please call ' + esc(b.phone) + '.') + '</span></div></button>').join('') + '</div>' +
     '<h2 style="margin-top:16px">Have you been to DBM before?</h2><div style="margin-top:10px">' +
       '<button class="opt' + (B.kind === 'new' ? ' on' : '') + '" data-kind="new"><i class="dot"></i><div><b>New patient</b><span>First visit. We will make your patient record from your details.</span></div></button>' +
-      '<button class="opt' + (B.kind === 'returning' ? ' on' : '') + '" data-kind="returning"><i class="dot"></i><div><b>Returning patient</b><span>Your name and mobile number are enough.</span></div></button></div></div>' +
+      '<button class="opt' + (B.kind === 'returning' ? ' on' : '') + '" data-kind="returning"><i class="dot"></i><div><b>Returning patient</b><span>Your name is enough. Your birthdate or mobile number helps us find your record.</span></div></button></div></div>' +
     '<p class="center"><button class="link" id="toCheck">Check or cancel a booking</button></p>';
   $$('[data-br]').forEach(x => x.onclick = () => { B.branch = x.dataset.br; B.slots = null; B.date = B.time = ''; B.dentist = ''; drawStart(); });
   $$('[data-kind]').forEach(x => x.onclick = () => { B.kind = x.dataset.kind; drawStart(); });
@@ -133,11 +136,11 @@ function drawPerson(){
   const I = B.info, isNew = B.kind === 'new', p = B.p;
   if (isNew && !p.Province) { p.Province = 'Negros Occidental'; p.CityMun = { Bacolod: 'Bacolod City', Murcia: 'Murcia', 'San Carlos': 'San Carlos City' }[B.branch] || ''; }
   const today = new Date().toISOString().slice(0, 10);
-  $('#page').innerHTML = '<div class="card"><h1>' + (isNew ? 'Personal Details' : 'Welcome back') + '</h1><p class="sub">' + (isNew ? 'The same details the clinic asks on your first visit. Your allergies and medical history are asked by the dentist at the visit.' : 'Type your name as it is on your DBM record, and your mobile number.') + '</p>' +
+  $('#page').innerHTML = '<div class="card"><h1>' + (isNew ? 'Personal Details' : 'Welcome back') + '</h1><p class="sub">' + (isNew ? 'The same details the clinic asks on your first visit. Your allergies and medical history are asked by the dentist at the visit.' : 'Type your name as it is on your DBM record. Your birthdate or mobile number helps us find you faster.') + '</p>' +
     '<div class="g2">' + fld('LastName', 'Last name', { req: 1, ac: 'family-name' }) + fld('FirstName', 'First name', { req: 1, ac: 'given-name' }) + '</div>' +
     (isNew ? '<div class="g2">' + fld('MiddleName', 'Middle name', { hint: 'optional', ac: 'additional-name' }) + fld('Suffix', 'Suffix', { options: [['', 'None']].concat(I.suffixes || []) }) + '</div>' +
       '<label class="f">Sex <i>*</i></label><div class="seg" id="sex">' + ['Female', 'Male'].map(x => '<button type="button" class="' + (p.Sex === x ? 'on' : '') + '" data-sex="' + x + '">' + x + '</button>').join('') + '</div>' : '') +
-    '<div class="g2">' + fld('Birthdate', 'Birthdate', isNew ? { req: 1, type: 'date', max: today } : { hint: 'helps us find you', type: 'date', max: today }) + fld('Mobile', 'Mobile', { req: 1, im: 'tel', ph: '0917 123 4567', ac: 'tel' }) + '</div>' +
+    '<div class="g2">' + fld('Birthdate', 'Birthdate', { hint: 'optional', type: 'date', max: today }) + fld('Mobile', 'Mobile', { hint: 'optional', im: 'tel', ph: '0917 123 4567', ac: 'tel' }) + '</div>' +
     fld('Email', 'Email', { hint: 'optional', type: 'email', ac: 'email' }) +
     (isNew ? fld('Occupation', 'Occupation', { options: [['', 'Choose…']].concat(I.occupations || []) }) +
       '<label class="f">Address</label>' +
@@ -145,12 +148,11 @@ function drawPerson(){
         '<div><select class="in" id="ct" data-k="CityMun"></select></div></div>' +
       '<div style="margin-top:10px"><select class="in" id="bg" data-k="Barangay"><option value="">Barangay</option></select></div>' +
       '<div style="margin-top:10px">' + fld('AddressLine', '', { ph: 'House no., street, building (optional)' }).replace('<label class="f" for="p_AddressLine"></label>', '') + '</div>' +
-      '<div id="gWrap" class="hidden">' + fld('Guardian', 'Parent or guardian\'s full name', { req: 1 }) + '<p class="sub" style="margin:6px 0 0">Needed for patients under 18.</p></div>' : '') +
+      '' : '') +
     '</div>';
-  $$('#page [data-k]').forEach(el => { const k = el.dataset.k; const upd = () => { p[k] = el.value; if (k === 'Birthdate') minor(); }; el.oninput = upd; el.onchange = upd; });
-  ['LastName', 'FirstName', 'MiddleName', 'Guardian'].forEach(k => { const el = $('#p_' + k); if (el) el.addEventListener('blur', () => { el.value = p[k] = nameCase(el.value); }); });
+  $$('#page [data-k]').forEach(el => { const k = el.dataset.k; const upd = () => { p[k] = el.value; }; el.oninput = upd; el.onchange = upd; });
+  ['LastName', 'FirstName', 'MiddleName'].forEach(k => { const el = $('#p_' + k); if (el) el.addEventListener('blur', () => { el.value = p[k] = nameCase(el.value); }); });
   $$('[data-sex]').forEach(b => b.onclick = () => { p.Sex = b.dataset.sex; $$('[data-sex]').forEach(x => x.classList.toggle('on', x === b)); });
-  const minor = () => { const g = $('#gWrap'); if (g) { const a = ageOf(p.Birthdate); g.classList.toggle('hidden', !(a !== null && a < 18)); } };
   if (isNew) {
     const pv = $('#pv'), ct = $('#ct'), bg = $('#bg');
     const fillCity = () => { const list = (PLACES.find(x => x[0] === pv.value) || [, []])[1]; ct.innerHTML = '<option value="">City / municipality</option>' + list.map(c => '<option' + (c === p.CityMun ? ' selected' : '') + '>' + esc(c) + '</option>').join(''); ct.disabled = !list.length; };
@@ -165,19 +167,16 @@ function drawPerson(){
     pv.onchange = () => { p.Province = pv.value; p.CityMun = ''; p.Barangay = ''; fillCity(); fillBrgy(); };
     ct.onchange = () => { p.CityMun = ct.value; p.Barangay = ''; fillBrgy(); };
     bg.onchange = () => { p.Barangay = bg.value; };
-    fillCity(); fillBrgy(); minor();
+    fillCity(); fillBrgy();
   }
   bar(() => go('start'), () => {
     const need = (m, id) => { showErr(m); const el = $('#' + id); if (el) el.focus(); };
     if (!String(p.LastName || '').trim()) return need('Type your last name.', 'p_LastName');
     if (!String(p.FirstName || '').trim()) return need('Type your first name.', 'p_FirstName');
     if (isNew && !p.Sex) return need('Choose Female or Male.', 'sex');
-    if (isNew && !p.Birthdate) return need('Type your birthdate.', 'p_Birthdate');
     let d = String(p.Mobile || '').replace(/\D/g, ''); if (d.indexOf('63') === 0) d = d.slice(2); d = d.replace(/^0+/, '');
-    if (d.length !== 10) return need('Check your mobile number (11 digits, for example 0917 123 4567).', 'p_Mobile');
+    if (String(p.Mobile || '').trim() && d.length !== 10) return need('Check your mobile number (11 digits, for example 0917 123 4567), or leave it blank.', 'p_Mobile');
     if (p.Email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.Email)) return need('Check your email address, or leave it blank.', 'p_Email');
-    const a = ageOf(p.Birthdate);
-    if (isNew && a !== null && a < 18 && !String(p.Guardian || '').trim()) return need('Type the parent or guardian\'s name.', 'p_Guardian');
     go('when');
   });
 }
@@ -187,29 +186,44 @@ function brgys(prov){ if (!BRGY[prov]) BRGY[prov] = api('bookBarangays', { prov 
 async function loadSlots(){
   const n = (loadSlots.n = (loadSlots.n || 0) + 1);
   B.slots = null; drawWhenBody();
-  try { const r = await api('bookSlots', { branch: B.branch, treatment: B.treatment, dentist: B.dentist }); if (n !== loadSlots.n) return; B.slots = r.days || []; }
+  try { const r = await api('bookSlots', { branch: B.branch, treatments: B.treatments, dentist: B.dentist }); if (n !== loadSlots.n) return; B.slots = r.days || []; }
   catch (e) { if (n !== loadSlots.n) return; B.slots = []; showErr(e.message); }
   if (B.date && !(B.slots.find(d => d.date === B.date) || { times: [] }).times.includes(B.time)) B.time = '';
   if (!B.date || !B.slots.some(d => d.date === B.date && d.times.length)) { const f = B.slots.find(d => d.times.length); B.date = f ? f.date : ''; }
   drawWhenBody();
 }
 function drawWhen(){
-  const I = B.info, tr = I.treatments || [], top = tr.slice(0, 4), dens = (I.dentists || {})[B.branch] || [];
-  if (B.treatment && !tr.some(t => t.name === B.treatment)) B.treatment = '';
-  const more = B.treatment && !top.some(t => t.name === B.treatment);
-  $('#page').innerHTML = '<div class="card"><h1>What do you need?</h1><p class="sub">Choose the closest one. You can tell the dentist more at the visit.</p>' +
-    '<div class="chips">' + top.map(t => '<button class="chip' + (t.name === B.treatment ? ' on' : '') + '" data-tr="' + esc(t.name) + '">' + esc(t.name) + '</button>').join('') + '</div>' +
-    (tr.length > 4 ? '<select class="in" id="trMore" style="margin-top:10px' + (more ? ';border-color:#000;box-shadow:inset 0 0 0 1px #000' : '') + '"><option value="">More treatments…</option>' + tr.slice(4).map(t => '<option' + (t.name === B.treatment ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('') + '</select>' : '') +
-    (dens.length ? '<label class="f">Dentist</label><select class="in" id="den"><option value="">Any dentist</option>' + dens.map(d => '<option' + (d === B.dentist ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select>' : '') +
+  const I = B.info, tr = I.treatments || [];
+  B.dentist = '';
+  B.treatments = B.treatments.filter(n => tr.some(t => t.name === n));
+  $('#page').innerHTML = '<div class="card"><h1>What do you need?</h1><p class="sub">Choose one or more. You can tell the dentist more at the visit.</p>' +
+    '<label class="f">Services <i>*</i></label><button type="button" class="in ms" id="msBtn"></button><div class="msl hidden" id="msList">' +
+      tr.map(t => '<button type="button" data-tr="' + esc(t.name) + '"><span class="bx"></span><span>' + esc(t.name) + '</span></button>').join('') +
+      '<div class="msd"><button type="button" class="btn" id="msDone">Done</button></div></div>' +
     '</div><div class="card" id="whenCard"></div>';
-  $$('[data-tr]').forEach(b => b.onclick = () => { B.treatment = b.dataset.tr; drawWhen(); });
-  if ($('#trMore')) $('#trMore').onchange = e => { B.treatment = e.target.value; drawWhen(); };
-  if ($('#den')) $('#den').onchange = e => { B.dentist = e.target.value; loadSlots(); };
-  if (B.treatment) loadSlots(); else drawWhenBody();
+  const list = $('#msList'), btn = $('#msBtn');
+  let before = B.treatments.join('|');
+  const paint = () => {
+    btn.innerHTML = '<span' + (B.treatments.length ? '' : ' class="ph"') + '>' + (B.treatments.length ? esc(B.treatments.join(', ')) : 'Choose services…') + '</span><i></i>';
+    $$('[data-tr]', list).forEach(b => { const on = B.treatments.includes(b.dataset.tr); b.classList.toggle('on', on); b.querySelector('.bx').textContent = on ? '✓' : ''; });
+  };
+  const close = () => {
+    list.classList.add('hidden'); btn.classList.remove('open');
+    const now = B.treatments.join('|');
+    if (now === before) { drawWhenBody(); return; }
+    before = now; B.date = ''; B.time = '';
+    if (B.treatments.length) loadSlots(); else { B.slots = null; drawWhenBody(); }
+  };
+  btn.onclick = () => { if (list.classList.contains('hidden')) { list.classList.remove('hidden'); btn.classList.add('open'); drawWhenBody(); } else close(); };
+  $$('[data-tr]', list).forEach(b => b.onclick = () => { const n = b.dataset.tr, i = B.treatments.indexOf(n); if (i < 0) B.treatments.push(n); else B.treatments.splice(i, 1); paint(); drawWhenBody(); });
+  $('#msDone').onclick = close;
+  paint();
+  if (B.treatments.length) loadSlots(); else { list.classList.remove('hidden'); btn.classList.add('open'); drawWhenBody(); }
 }
 function drawWhenBody(){
   const c = $('#whenCard'); if (!c) return;
-  if (!B.treatment) { c.innerHTML = '<h2>Choose a date and time</h2><p class="empty">Choose what you need first.</p>'; }
+  const listOpen = !!$('#msList') && !$('#msList').classList.contains('hidden');
+  if (!B.treatments.length || listOpen) { c.innerHTML = '<h2>Choose a date and time</h2><p class="empty">' + (B.treatments.length ? 'Tap Done when you have chosen your services.' : 'Choose what you need first.') + '</p>'; }
   else if (!B.slots) c.innerHTML = '<h2>Choose a date and time</h2><div class="loading"><span class="spin"></span> Finding free times…</div>';
   else if (!B.slots.some(d => d.times.length)) c.innerHTML = '<h2>Choose a date and time</h2><p class="empty">No free online times in the coming days' + (B.dentist ? ' for ' + esc(B.dentist) + '. Try Any dentist' : '') + '. You can also call the clinic: ' + esc((B.info.branches.find(b => b.name === B.branch) || {}).phone || '') + '.</p>';
   else {
@@ -219,13 +233,13 @@ function drawWhenBody(){
     $$('[data-d]', c).forEach(b => b.onclick = () => { B.date = b.dataset.d; B.time = ''; drawWhenBody(); });
     $$('[data-t]', c).forEach(b => b.onclick = () => { B.time = b.dataset.t; drawWhenBody(); });
   }
-  bar(() => go('person'), () => go('review'), 'Continue', !(B.treatment && B.date && B.time));
+  bar(() => go('person'), () => go('review'), 'Continue', !(B.treatments.length && B.date && B.time) || listOpen);
 }
 
 function drawReview(){
   const p = B.p, br = B.info.branches.find(b => b.name === B.branch) || {};
   $('#page').innerHTML = '<div class="card"><h1>Check and send</h1><p class="sub">This is a request. The clinic confirms it by text or Messenger.</p><div class="sum">' +
-    [['Name', [p.FirstName, p.MiddleName, p.LastName, p.Suffix].filter(Boolean).join(' ')], ['Mobile', p.Mobile], ['Branch', B.branch], ['Date', niceDate(B.date)], ['Time', t12(B.time)], ['For', B.treatment], ['Dentist', B.dentist || 'Any dentist']]
+    [['Name', [p.FirstName, p.MiddleName, p.LastName, p.Suffix].filter(Boolean).join(' ')], ['Mobile', p.Mobile || 'None given'], ['Branch', B.branch], ['Date', niceDate(B.date)], ['Time', t12(B.time)], ['For', B.treatments.join(', ')]]
       .map(r => '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>').join('') + '</div>' +
     '<label class="f">Anything we should know? <small>optional</small></label><input class="in" id="notes" maxlength="300" value="' + esc(B.notes || '') + '" placeholder="For example: tooth pain on the lower left">' +
     '<div class="hp" aria-hidden="true"><label>Website<input id="website" tabindex="-1" autocomplete="off"></label></div>' +
@@ -238,7 +252,7 @@ function drawReview(){
 async function send(){
   const btn = $('#next'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending…'; showErr('');
   try {
-    const r = await api('bookRequest', { branch: B.branch, kind: B.kind, person: B.p, treatment: B.treatment, dentist: B.dentist, date: B.date, time: B.time, notes: B.notes || '', consent: true, website: ($('#website') || {}).value || '' });
+    const r = await api('bookRequest', { branch: B.branch, kind: B.kind, person: B.p, treatments: B.treatments, dentist: B.dentist, date: B.date, time: B.time, notes: B.notes || '', consent: true, website: ($('#website') || {}).value || '' });
     const mine = (store.get('dbm_bookings') || []).filter(x => x.no !== r.bookingNo); mine.unshift({ no: r.bookingNo, key: r.key }); store.set('dbm_bookings', mine.slice(0, 5));
     B.agree = false; B.time = ''; B.slots = null;
     showStatus({ no: r.bookingNo, key: r.key }, true, r.found === false);
@@ -251,10 +265,10 @@ async function send(){
 /* ---------------- check / cancel ---------------- */
 function drawCheck(){
   const mine = store.get('dbm_bookings') || [];
-  $('#page').innerHTML = '<div class="card"><h1>Your booking</h1><p class="sub">Type the booking number and the mobile number you used.</p>' +
+  $('#page').innerHTML = '<div class="card"><h1>Your booking</h1><p class="sub">Type the booking number, and the mobile number you used or your last name.</p>' +
     (mine.length ? '<div class="chips" style="margin-bottom:6px">' + mine.map(m => '<button class="chip" data-mine="' + esc(m.no) + '">' + esc(m.no) + '</button>').join('') + '</div><p class="sub">Saved on this phone. Tap one to open it.</p>' : '') +
     '<label class="f">Booking number</label><input class="in" id="cNo" placeholder="DBM-B-1001" autocapitalize="characters">' +
-    '<label class="f">Mobile</label><input class="in" id="cMob" inputmode="tel" placeholder="0917 123 4567"></div>';
+    '<label class="f">Mobile number or last name</label><input class="in" id="cMob" placeholder="0917 123 4567 or Dela Cruz"></div>';
   $$('[data-mine]').forEach(b => b.onclick = () => showStatus(mine.find(m => m.no === b.dataset.mine)));
   bar(() => go('start'), () => showStatus({ no: $('#cNo').value, mobile: $('#cMob').value }), 'Find my booking');
 }
@@ -268,9 +282,9 @@ async function showStatus(q, fresh, notFound){
   $('#page').innerHTML = '<div class="card center">' + (fresh ? '<div style="font-size:42px;line-height:1">✓</div><h1 style="margin-top:8px">Request sent</h1><p class="sub">Thank you' + (s.first ? ', ' + esc(s.first) : '') + '! Keep your booking number.</p>' : '<h1>Your booking</h1>') +
     '<div class="big">' + esc(s.bookingNo) + '</div><div style="margin:8px 0 4px"><span class="status st-' + esc(s.status) + '">' + esc(label) + '</span></div>' +
     (s.queueNo && s.status === 'Confirmed' ? '<div class="qno"><small>YOUR QUEUE NUMBER</small><b>' + esc(s.queueNo) + '</b></div>' : '') + '</div>' +
-    '<div class="card"><div class="sum">' + [['Date', niceDate(s.date)], ['Time', t12(s.time)], ['For', s.treatment], ['Dentist', s.dentist || 'Any dentist'], ['Branch', s.branch], ['Address', s.address], ['Phone', s.phone]]
+    '<div class="card"><div class="sum">' + [['Date', niceDate(s.date)], ['Time', t12(s.time)], ['For', s.treatment], ['Dentist', s.dentist], ['Branch', s.branch], ['Address', s.address], ['Phone', s.phone]].filter(r => r[0] !== 'Dentist' || r[1])
       .map(r => '<div><span>' + r[0] + '</span><b>' + esc(r[1] || '') + '</b></div>').join('') + '</div>' +
-    (s.status === 'Request' ? '<p class="note" style="margin-top:14px">This is a request, not yet a confirmed appointment. The clinic will text or message you. You can open this page any time to check.' + (notFound ? ' We could not find your record by name and mobile, so the clinic will check it.' : '') + '</p>' : '') +
+    (s.status === 'Request' ? '<p class="note" style="margin-top:14px">This is a request, not yet a confirmed appointment. ' + (s.hasMobile === false ? 'You did not give a mobile number, so please open this page again to check, or call the clinic.' : 'The clinic will text or message you. You can open this page any time to check.') + (notFound ? ' We could not find your record yet, so the clinic will check it.' : '') + '</p>' : '') +
     (s.status === 'Confirmed' ? '<p class="note" style="margin-top:14px">Please come 10 minutes early and show your queue number at the front desk. If you are late by more than 15 minutes, you will join the walk-in line.</p>' : '') +
     (s.status === 'Declined' ? '<p class="note" style="margin-top:14px">Sorry, the clinic could not take this time. Please choose another time.</p>' : '') + '</div>' +
     '<div class="card"><button class="btn" id="again" style="width:100%">Book another visit</button>' + (s.canCancel ? '<button class="btn red" id="cancel" style="width:100%;margin-top:10px">Cancel this ' + (s.status === 'Request' ? 'request' : 'appointment') + '</button>' : '') + '</div>';
