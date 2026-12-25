@@ -101,7 +101,7 @@ function lyMarks(n, x, y, h, step){
   }
   return c;
 }
-/** The bottom of the patient's card, the same on the card page and in Google Wallet (v1.52): the seven marks and nothing else. */
+/** The bottom of the patient's card page (v1.52): the seven marks and nothing else. */
 function lyFoot(n){
   n = Math.max(0, Math.min(7, n));
   return '<svg xmlns="http://www.w3.org/2000/svg" class="lyfoot" viewBox="0 0 1032 250" role="img" aria-label="' + n + ' of 7 visits">' + lyMarks(n, 117, 116, 116, 133) + '</svg>';
